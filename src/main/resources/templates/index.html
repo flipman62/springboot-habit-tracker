@@ -1,0 +1,88 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Habit Tracker</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .date-nav { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .date-nav a { text-decoration: none; padding: 0.35rem 0.7rem; border: 1px solid #ccc; border-radius: 4px; color: #222; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+        th, td { text-align: left; padding: 0.65rem 0.5rem; border-bottom: 1px solid #e5e5e5; }
+        .done { text-decoration: line-through; color: #777; }
+        .streak { font-weight: 600; }
+        .error { color: #b91c1c; font-size: 0.9rem; }
+        form.inline { display: inline; }
+        .add-form { border: 1px solid #e5e5e5; padding: 1rem; border-radius: 6px; }
+        .field { margin-bottom: 0.75rem; }
+        .field label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+        .field input { width: 100%; max-width: 400px; padding: 0.4rem; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Habit Tracker</h1>
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Log out</button>
+    </form>
+</header>
+
+<div class="date-nav">
+    <a th:href="@{/(date=${prevDate})}">&larr; Previous</a>
+    <strong th:text="${activeDate}">2026-12-03</strong>
+    <a th:href="@{/(date=${nextDate})}">Next &rarr;</a>
+    <a th:if="${activeDate != today}" th:href="@{/(date=${today})}">Today</a>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Status</th>
+            <th>Habit</th>
+            <th>Streak</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:if="${#lists.isEmpty(habits)}">
+            <td colspan="4">No habits yet. Add one below!</td>
+        </tr>
+        <tr th:each="habit : ${habits}">
+            <td>
+                <form class="inline" th:action="@{/habits/{id}/toggle(id=${habit.id}, date=${activeDate})}" method="post">
+                    <button type="submit" th:text="${habit.completed ? 'Completed' : 'Check'}">Check</button>
+                </form>
+            </td>
+            <td>
+                <div th:classappend="${habit.completed} ? 'done'" th:text="${habit.name}">Habit name</div>
+                <small th:if="${habit.description != null and !habit.description.isEmpty()}" th:text="${habit.description}"></small>
+            </td>
+            <td class="streak" th:text="${habit.streak} + ' day' + (${habit.streak} == 1 ? '' : 's')">0 days</td>
+            <td>
+                <form class="inline" th:action="@{/habits/{id}/delete(id=${habit.id}, date=${activeDate})}" method="post">
+                    <button type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="add-form">
+    <h2>Add a Habit</h2>
+    <form th:action="@{/habits(date=${activeDate})}" th:object="${habitForm}" method="post">
+        <div class="field">
+            <label for="name">Name</label>
+            <input id="name" type="text" th:field="*{name}" placeholder="e.g. Meditate 10 minutes"/>
+            <div class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Name error</div>
+        </div>
+        <div class="field">
+            <label for="description">Description (optional)</label>
+            <input id="description" type="text" th:field="*{description}" placeholder="Short note"/>
+            <div class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Description error</div>
+        </div>
+        <button type="submit">Add Habit</button>
+    </form>
+</div>
+</body>
+</html>
